@@ -16,6 +16,7 @@ from transformers import (
 from diffusers.models import AutoencoderKL, DualTransformer2DModel, Transformer2DModel, UNet2DConditionModel
 from diffusers.schedulers import KarrasDiffusionSchedulers
 from diffusers.utils import is_accelerate_available, logging, randn_tensor
+logger = logging.get_logger(__name__)   #XXX
 from diffusers.pipelines.pipeline_utils import DiffusionPipeline, ImagePipelineOutput
 from diffusers.pipelines.versatile_diffusion.modeling_text_unet import UNetFlatConditionModel
 

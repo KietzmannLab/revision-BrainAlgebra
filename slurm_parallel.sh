@@ -7,3 +7,6 @@
 #SBATCH --array=1,3,5,6,7
 
 python3 revision_run_parallel.py ${SLURM_ARRAY_TASK_ID}
+
+
+
