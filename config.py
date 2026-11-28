@@ -1,22 +1,53 @@
 from pathlib import Path
 
-BASE_PATH = Path("/share/klab/labstudents/jmihatsch")
+SHARE_PATH = Path("/share/klab/labstudents/jmihatsch")
 SUBJECT_PREFIX = "subj{subject:02d}"
 
+SPLITS = {
+    "shared_unique": "shared_unique_split",
+    "tau":           "tau_split",
+}
 
-# Data
+
+FOLDERS = {
+    "processed_data":   "processed_data",}
+
+
+def get_path(folder, split, subject=None):
+    if split not in SPLITS:
+        raise ValueError(f"Unknown split '{split}', choose from {list(SPLITS)}")
+    path = SHARE_PATH / SPLITS[split] / FOLDERS[folder]
+
+    if subject is not None:
+        path = path / SUBJECT_PREFIX.format(subject=subject)
+
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+'''
 PROCESSED_DATA = BASE_PATH / "processed_data"
+
+
+def subject_path(root, subject, split):
+    path = root / SUBJECT_PREFIX.format(subject=subject)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+def processed_data_path(subject, split):
+    return subject_path(PROCESSED_DATA, subject, split)
+
+
+
+
+#old
+
 EMBEDS_PATH = BASE_PATH / "embeds"
 ROI_PATH = BASE_PATH / "roi_mask"
 FMRI_ALGEBRA_PATH = BASE_PATH / "fmri_algebra"
 SIMILARITY_DATA_PATH = PROCESSED_DATA / "similarity_analysis_data"
 
-# Weights
-WEIGHTS_PATH = BASE_PATH / "regression_weights"
 
-VDVAE_WEIGHTS = WEIGHTS_PATH / "pred_vdvae"
-CLIPVISION_WEIGHTS = WEIGHTS_PATH / "pred_vision"
-CLIPTEXT_WEIGHTS = WEIGHTS_PATH / "pred_text"
 
 # Figures
 FIGURES_PATH = BASE_PATH / "figures"
@@ -38,14 +69,6 @@ DIFFUSER_IMAGES = IMAGES_PATH / "diffuser_images"
 
 #formating functions
 
-def subject_path(root, subject):
-    path = root / SUBJECT_PREFIX.format(subject=subject)
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-def processed_data_path(subject):
-    return subject_path(PROCESSED_DATA, subject)
-
 
 def difference_path(subj, pert=None, thr=None):
     path = subject_path(FMRI_ALGEBRA_PATH, subj)
@@ -54,4 +77,4 @@ def difference_path(subj, pert=None, thr=None):
         path = path / f"{pert}_thr_{thr}"
 
     path.mkdir(parents=True, exist_ok=True)
-    return path
+    return path'''

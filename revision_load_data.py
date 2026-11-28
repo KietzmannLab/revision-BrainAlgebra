@@ -5,14 +5,18 @@ from laion_fmri.subject import load_subject
 from pathlib import Path
 from skimage.transform import resize
 from datetime import datetime
-from config import *
+import config as cfg
+from laion_fmri.splits import get_train_test_ids 
 
 
 '''
-argument: subject number
+argument: subject number, split
 betas are averaged for each trial in laiongeneral ROI and saved as train and test numpy files
-train set -> average of betas for unique trials (pictures only shown to that participant)
-test set -> average of betas for shared trials (pictures shown to all participants)
+split = "shared_unique":
+    train set -> average of betas for unique trials (pictures only shown to that participant)
+    test set -> average of betas for shared trials (pictures shown to all participants)
+split = "tau":
+    train/test ids come from get_train_test_ids (80/20 over all images, regardless of label prefix)
 image array are extracted per trial, resized to fit BrainAlgebra data, and saved as numpy file with order == fmri
 '''
 
@@ -35,58 +39,51 @@ def resize_images(img_all):   #img_all = (trial, dim, dim, rgb)
     return img_all_new
     
 
-def make_img_dictionaries(sub, sessions, trials_info):
+def load_images(sub, sessions):
     img_all = []
     for ses in sessions:
         img_ses = sub.images.array(session=ses) #(trials, dim, dim, rgb)
         img_all.append(img_ses)
     img_all = np.concatenate(img_all, axis = 0)
     print(f"[INFO] Collected all Image data, shape: {img_all.shape}")
-    img_all = resize_images(img_all)
+    return img_all
+
+def get_images_for_mask(img_all, trials_info, mask):
+    # one image per unique label, sorted alphabetically (same order as groupby('label'))
+    labels = trials_info['label'].to_numpy()[mask]
+    trial_idx = np.flatnonzero(mask)                      # positions of the masked trials in img_all
+    _, first_idx = np.unique(labels, return_index=True)   # first occurrence of each label, in sorted label order
+    imgs = img_all[trial_idx[first_idx]]
+    imgs = resize_images(imgs)
     print(f"[INFO] Resized Image data, new shape: {img_all.shape}")
+    return imgs
 
-    labels = trials_info['label']
-    unique_dictionary = {} 
-    shared_dictionary = {}
-    for n in range(len(labels)):
-        if labels[n].startswith('unique'):
-            unique_dictionary[labels[n]] = img_all[n,:,:,:]
-        elif labels[n].startswith('shared'):
-            shared_dictionary[labels[n]] = img_all[n,:,:,:]
-        else:
-            print("labels different starting characters")
-    return unique_dictionary, shared_dictionary
-
-
-def save_avg_fmri_data(subj=1):
-    #set up subdirectory inside loop 
+def save_avg_fmri_data(subj=1, split="shared_unique"):
     starttime = datetime.now()
-    print("[INFO] Start Time:", starttime)
-
-    # Load betas and trial info as usual (see laion_fmri_package/load).
+    out_dir = cfg.get_path("processed_data", split, subj)
     sub = load_subject(f"sub-{subj:02d}")
     sessions = sub.get_sessions()
     #sessions = "ses-01", "ses-02"
-    print(f"[INFO] Loading LAION-fMRI data for Subject {subj}\n\tSessions: {', '.join(sessions)}")
+    print(f"[INFO] Loading LAION-fMRI data for Subject {subj}, split: {split}\n\tSessions: {', '.join(sessions)}")
+    betas_per_ses  = sub.get_betas(session=sessions, roi="laiongeneral")
+    trials_per_ses = sub.get_trial_info(session=sessions)
+    betas       = np.concatenate(list(betas_per_ses.values()), axis=0)
+    trials_info = pd.concat(list(trials_per_ses.values()), ignore_index=True)
 
-    #train set
-    #get betas for all sessions and concatenate
-    print(f"[INFO] Getting betas for train stimuli: unique, mask: laiongeneral")
-    betas_train  = sub.get_betas(session=sessions, roi="laiongeneral", stimuli="unique")
-    betas_train  = np.concatenate(list(betas_train.values()), axis=0)
-    print(f"[INFO] Collected all Betas, shape: {betas_train.shape}")
-    #trials_train, voxels_train = betas_train.shape
-    #print(f"[INFO] Collected all Betas, trials: {trials_train}, voxels: {voxels_train}")
+    if split == "tau":
+        train_ids, test_ids = get_train_test_ids(split, pool=f"sub-{subj:02d}")
+        train_mask = trials_info['label'].isin(train_ids).to_numpy()
+        test_mask  = trials_info['label'].isin(test_ids).to_numpy()
+    else:
+        train_mask = trials_info['label'].str.startswith('unique').to_numpy()
+        test_mask  = trials_info['label'].str.startswith('shared').to_numpy()
 
-    #get all trial info
-    trials_info = sub.get_trial_info(session=sessions)
-    trials_info = pd.concat(list(trials_info.values()), ignore_index=True)
+    img_all = load_images(sub=sub, sessions=sessions)
 
-    #filter by those starting name with "unique", and concatenate
-    trials_train = trials_info[trials_info['label'].str.startswith('unique')]
-    print(f"[INFO] Collected unique trial info for all sessions, trials: {len(trials_train)}")
+    betas_train = betas[train_mask]
+    print(f"[INFO] Collected all Betas for train, shape: {betas_train.shape}")
+    trials_train = trials_info[train_mask]
 
-    # make a dataframe out of betas and png names to use group.by to then mean the beta
     betas_train_df = pd.DataFrame(betas_train)
     betas_train_df['label'] = trials_train['label'].values
     avg_betas_train = betas_train_df.groupby('label').mean()
@@ -94,64 +91,40 @@ def save_avg_fmri_data(subj=1):
 
     #save a np array for the fmri averaged betas and one for the png filenames (maybe change later to already include the stimulus)
     fmri_avg_train = avg_betas_train.to_numpy()
-    np.save(processed_data_path(subj) / f"laion_train_fmriavg_laiongeneral_sub{subj:02d}.npy", fmri_avg_train)
+    np.save(out_dir / f"laion_train_fmriavg_laiongeneral_sub{subj:02d}.npy", fmri_avg_train)
     print("[INFO] Saved averaged fMRI activity for train data")
 
-    unique_dictionary, shared_dictionary = make_img_dictionaries(sub=sub, sessions=sessions, trials_info=trials_info)
-    print(f"[INFO] Built image dictionaries \n\tunique: {len(unique_dictionary)} \n\tshared: {len(shared_dictionary)}")
+    img_train = get_images_for_mask(img_all, trials_info, train_mask)    
+    assert len(img_train) == len(fmri_avg_train)
 
-    labels_order = avg_betas_train.index.to_numpy()
-    img_data = []
-    for name in labels_order:
-        img_array = unique_dictionary[name]
-        img_data.append(img_array)
-    img_data = np.stack(img_data, axis = 0)
-    print("[INFO] Aligned image data to fMRI trial order")
-
-    np.save(processed_data_path(subj) / f"laion_train_stim_sub{subj:02d}.npy", img_data)
+    np.save(out_dir / f"laion_train_stim_sub{subj:02d}.npy", img_train)
     print("[INFO] Saved image data for train data")
 
-    #test set
-    #same exact steps but with shared stim across subjects
-    print(f"[INFO] Getting betas for test stimuli: shared, mask: laiongeneral")
-    betas_test =  sub.get_betas(session=sessions, roi="laiongeneral", stimuli="shared")
-    betas_test  = np.concatenate(list(betas_test.values()), axis=0)
-    print(f"[INFO] Collected all Betas, shape: {betas_test.shape}")
-
-    trials_test = trials_info[trials_info['label'].str.startswith('shared')]
-    print(f"[INFO] Collected shared trial info for all sessions, trials: {len(trials_test)}")
+    betas_test = betas[test_mask]
+    print(f"[INFO] Collected all Betas for test, shape: {betas_test.shape}")
+    trials_test = trials_info[test_mask]
 
     betas_test_df = pd.DataFrame(betas_test)
     betas_test_df['label'] = trials_test['label'].values
     avg_betas_test = betas_test_df.groupby('label').mean()
     avg_betas_test = avg_betas_test.sort_index()  #xxx
-
-
-    #sort alphabetically
     print(f"[INFO] Averaged beta values for test data, trials: {len(avg_betas_test)}")
 
     fmri_avg_test = avg_betas_test.to_numpy()
-    np.save(processed_data_path(subj) / f"laion_test_fmriavg_laiongeneral_sub{subj:02d}.npy", fmri_avg_test)
+    np.save(out_dir / f"laion_test_fmriavg_laiongeneral_sub{subj:02d}.npy", fmri_avg_test)
     print("[INFO] Saved averaged fMRI activity for test data")
 
-    labels_order = avg_betas_test.index.to_numpy()
+    img_test = get_images_for_mask(img_all, trials_info, test_mask)
+    assert len(img_test) == len(fmri_avg_test)
 
-    img_data = []
-    for name in labels_order:
-        img_array = shared_dictionary[name]
-        img_data.append(img_array)
-    img_data = np.stack(img_data, axis = 0)
-    print("[INFO] Aligned image data to fMRI trial order")
-
-    np.save(processed_data_path(subj) / f"laion_test_stim_sub{subj:02d}.npy", img_data)
+    np.save(out_dir / f"laion_test_stim_sub{subj:02d}.npy", img_test)
     print("[INFO] Saved image data for test data")
     endtime = datetime.now()
-    print("End Time:", endtime)
     total_time = endtime - starttime
-    print("[INFO] Total Time:", total_time)
+    print("[INFO] Total Time elapsed:", total_time)
 
 
-#save_avg_fmri_data(subj=1)
+save_avg_fmri_data(subj=1, split="tau")
 
 
 
