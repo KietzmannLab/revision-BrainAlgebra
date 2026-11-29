@@ -4,11 +4,29 @@ import torch
 from autoencoder import *
 from torch.nn import functional as F
 from pathlib import Path
+from decoding import *
+from matplotlib import patches
+import config as cfg
 
+def wrap_text(input_string):
+    # Split the input string into words
+    words = input_string.split()
 
+    # Initialize an empty list to store the modified words
+    modified_words = []
 
-def run_algebra_experiment_on_brain_space_single_pert(fmri_inputs=None, kind="text", pert="",fmri_pert=None, fmri_stim=None,thr_perc=None,l2_norm=True, N=100, subj=1):
-    
+    # Iterate through the words and add a newline after every two words
+    for i in range(0, len(words), 2):
+        two_words = ' '.join(words[i:i+2])
+        modified_words.append(two_words)
+
+    # Join the modified words with newline characters
+    result = '\n'.join(modified_words)
+
+    return result
+
+def run_algebra_experiment_on_brain_space_single_pert(fmri_inputs=None, kind="text", pert="",fmri_pert=None, fmri_stim=None,thr_perc=None,l2_norm=True, N=100, subj=1, split="shared_unique"):
+    device="cuda"
     ## look for concepts fMRI
     # inputs = processor(text=[positive, negative],return_tensors="pt", padding=True)
     #     txt_embeds=discriminator.get_text_features(inputs["input_ids"].to(device)).cpu()
@@ -21,7 +39,10 @@ def run_algebra_experiment_on_brain_space_single_pert(fmri_inputs=None, kind="te
     #     fmri_negative=train_fmri[neg_indices][:N].mean(0)
     # fmri_positive = positive
     # fmri_negative = negative
-    
+    sub = f"subj0{subj}"
+    subj_path=subj_path=cfg.get_path("models_path", split, subj)
+    brain_decoder=BrainDiffuserPretrainedDecoder(subj_path=subj_path,device=device)
+
     fmri_encoded=torch.tensor(fmri_inputs).unsqueeze(0)
     
     
@@ -84,9 +105,7 @@ def run_algebra_experiment_on_brain_space_single_pert(fmri_inputs=None, kind="te
         #reset the previous norm
         fmri_algebra=norm.unsqueeze(1)*fmri_algebra
         
-    return fmri_algebra, fmri_difference
 
-    '''
     algebra_imgs,_=brain_decoder.decode(fmri_algebra,num_inference_steps=37)
     
 
@@ -126,5 +145,5 @@ def run_algebra_experiment_on_brain_space_single_pert(fmri_inputs=None, kind="te
     plain_decoded=algebra_imgs[4]
     #save difference
     
-    return plain_decoded, algebra_imgs, fmri_difference,fig'''
+    return plain_decoded, algebra_imgs, fmri_difference,fig
     

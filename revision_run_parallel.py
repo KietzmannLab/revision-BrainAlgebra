@@ -4,7 +4,8 @@ from revision_brain_algebra import brain_algebra
 from revision_plot import plot_all
 
 subj = int(sys.argv[1])
+split = "shared_unique"
 
-#save_avg_fmri_data(subj=subj)
-#brain_algebra(subj=subj)
-plot_all(subj)
+save_avg_fmri_data(subj=subj, split=split)
+#brain_algebra(subj=subj, split=split)
+#plot_all(subj)

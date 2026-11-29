@@ -12,6 +12,7 @@ SPLITS = {
 FOLDERS = {
     "processed_data": "processed_data",
     "embeds_path": "embeds",
+    "models_path" : "models",
     }
 
 
@@ -27,20 +28,8 @@ def get_path(folder, split, subject=None):
     return path
 
 
+
 '''
-PROCESSED_DATA = BASE_PATH / "processed_data"
-
-
-def subject_path(root, subject, split):
-    path = root / SUBJECT_PREFIX.format(subject=subject)
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-def processed_data_path(subject, split):
-    return subject_path(PROCESSED_DATA, subject, split)
-
-
-
 
 #old
 

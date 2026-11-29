@@ -64,8 +64,8 @@ finally:
     
 
 class BrainDiffuserPretrainedDecoder:
-    def __init__(self,vae_weights="/home/matteo/models/vdvae/vae2.pt",
-                 vae_hyper='/home/matteo/models/vdvae/H.sav', 
+    def __init__(self,vae_weights="/share/klab/alkroner/brain-diffuser/vdvae/model/imagenet64-iter-1600000-model-ema.th",
+                 vae_hyper='/home/student/j/jmihatsch/revision_diffuser/H.sav', 
                  pretrained=True,
                  subj_path=None,
                  device="cpu"):

@@ -8,21 +8,24 @@ from autoencoder import *
 from pathlib import Path
 import random
 from revision_run_algebra_on_brain_space import run_algebra_experiment_on_brain_space_single_pert
-from config import *
+import config as cfg
+from decoding import *
 #from decoding import BrainDiffuserPretrainedDecoder
 
 
-def brain_algebra(subj):
-    train_fmri = np.load(processed_data_path(subj) / f"laion_train_fmriavg_laiongeneral_sub{subj:02d}.npy")
-    test_fmri = np.load(processed_data_path(subj) / f"laion_test_fmriavg_laiongeneral_sub{subj:02d}.npy")
+def brain_algebra(subj, split):
+    device="cuda"
+    processed_data_path = cfg.get_path("processed_data", split, subj)
+    train_fmri = np.load(processed_data_path / f"laion_train_fmriavg_laiongeneral_sub{subj:02d}.npy")
+    test_fmri = np.load(processed_data_path / f"laion_test_fmriavg_laiongeneral_sub{subj:02d}.npy")
     
-    train_imgs = np.load(processed_data_path(subj) / f"laion_train_stim_sub{subj:02d}.npy")
-    test_imgs = np.load(processed_data_path(subj) /  f"laion_test_stim_sub{subj:02d}.npy")
-    img_embeds = torch.load(EMBEDS_PATH / f"image_embeds_subject-{subj:02d}.pt")
+    train_imgs = np.load(processed_data_path / f"laion_train_stim_sub{subj:02d}.npy")
+    test_imgs = np.load(processed_data_path /  f"laion_test_stim_sub{subj:02d}.npy")
+    img_embeds = torch.load(cfg.get_path("embeds_path", split, subj) / f"image_embeds_subject-{subj:02d}.pt")  #from revision_encode_images.py
 
     mean = train_fmri.mean(0)
     std  = train_fmri.std(0)
-    test_fmri = (test_fmri - mean) / std     #not a typo, from their code
+    test_fmri = (test_fmri - mean) / std  
     train_fmri = (train_fmri - mean) / std
 
     discriminator = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
@@ -33,81 +36,74 @@ def brain_algebra(subj):
     N=100
     thr_outputs=[]
 
+    
+    subj_path=cfg.get_path("models_path", split, subj)
+    brain_decoder=BrainDiffuserPretrainedDecoder(subj_path=subj_path,device=device)
+
     random.seed(42)
     indices = sorted(random.sample(range(len(test_fmri)), 100))
     prompts = test_fmri[indices]
     stims = test_imgs[indices]
 
-    #copied from the original paper's code, some of their pre-defined stuff
 
-    #copying the original paper's code with slight changes. seems like it should work. I'll figure out how to check it later.
-    for thr in [0, 25, 50, 75, 90, 95]: #going over the same experiment with different thresholds
-        print(f"INFO thr: {thr}") #printing out the current threshold
-        outputs = {} #to collect the outputs
+    for thr in [0, 25, 50, 75, 90, 95]:
+        print(f"INFO thr: {thr}") 
+        out_dir = cfg.get_path("models_path", split, subj) /"encoding" / f"algebra_l2_SINGLE_thr_{thr}"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        outputs = {} 
 
-        for diff in difference_pairs: #taking each pair of concepts one by one
+        for diff in difference_pairs:
 
-            positive, negative = diff #unpacking the pair into a "positive" and a "negative" concept (that's a funny way to name it no problems whatsoever have occured historically with defining binary categories like man and woman into positive and negative)
+            positive, negative = diff 
             
-            inputs = processor(text=[positive, negative],return_tensors="pt", padding=True) #this processes text into some other format (ids?)
-            txt_embeds=discriminator.get_text_features(inputs["input_ids"]) #This ueses the ids from the line before to get the CLIP embeddings.
+            inputs = processor(text=[positive, negative],return_tensors="pt", padding=True) 
+            txt_embeds=discriminator.get_text_features(inputs["input_ids"]) 
 
-            #here it seems like they are checking to which word of the pair the image is closer and sorting them to the pos and neg versions of the category (difference pair)
-            probs = (img_embeds@txt_embeds.T).softmax(1) #gets a matrix of embedded images and text
-            pos_indices = probs[:,0].argsort()[-N:].detach().numpy() #retures the N most similar rows to the positive word (row number, so it can be used to find images)
-            neg_indices = probs[:,1].argsort()[-N:].detach().numpy() #returnes the N most similar rows to the negative word
-            fmri_positive=train_fmri[pos_indices][:N].mean(0) #avarages the brain activation pattern for all the positive concept corresponding images
-            fmri_negative=train_fmri[neg_indices][:N].mean(0) # same for negative
-            # for replication purposes and to make sure the images actually look like they are close to the concepts, here is plotting the images. That's gonna be a lot. 
-            for pert,fmri_pert in zip(diff,[fmri_positive,fmri_negative]): #gets the name of the perturbation (the concept) and the perturbation vector (avareged betas)
-                print("[INFO] Running", pert) #prints out which pertrubation concept is being delt with
-                outputs[f"{pert}"] = {} #creates a structure to store the results under the current pertrubation name
+            probs = (img_embeds@txt_embeds.T).softmax(1) 
+            pos_indices = probs[:,0].argsort()[-N:].detach().numpy() 
+            neg_indices = probs[:,1].argsort()[-N:].detach().numpy() 
+            fmri_negative=train_fmri[neg_indices][:N].mean(0) 
+            fmri_positive=train_fmri[pos_indices][:N].mean(0)
+
+            for pert,fmri_pert in zip(diff,[fmri_positive,fmri_negative]): 
+                print("[INFO] Running", pert) 
+                target_dir = out_dir / modality / f"{pert}_thr_{thr}"
+                target_dir.mkdir(parents=True, exist_ok=True)
+                outputs[f"{pert}"] = {} 
                 
-                    # Plotting the grid of images
-                if pert == positive: # for the positive concept
+                if pert == positive: 
                     grid_images = train_imgs[pos_indices][::-1]
-                    #create a grid withh the corresponding images
-                    title = f"Positive Images for {positive} (thr={thr})" #title the grid with the concept and the threshold in the name
-                else: #same steps but for the negative concept
+                    title = f"Positive Images for {positive} (thr={thr})"
+                else: 
                     grid_images = train_imgs[neg_indices][::-1]
                     title = f"Negative Images for {negative} (thr={thr})"
 
-                fig, axes = plt.subplots(10, 10, figsize=(20, 20)) #creates a plot with 10*10 (100) images in a 20*20 size figure (each image is 2*2)
-                fig.suptitle(title, fontsize=30) #titels the figure wth the title from above (including the concept and threshold) in a 20 size font
-                for img, ax in zip(grid_images[:100], axes.flat): #goes through each image and the corresponding axes (.flat to make it a vector instead of a matrix)
-                    ax.imshow(img)  # Assuming images are in a format plt.imshow can display -- original author's comment
-                    ax.axis('off') #does not show the axes -- for pretty?
-                plt.savefig(subject_path(CONCEPT_IMAGES, subj) / f"{pert}_images_grid_new.png") #saves the figure with the pertrubation name
+                fig, axes = plt.subplots(10, 10, figsize=(20, 20)) 
+                fig.suptitle(title, fontsize=30) 
+                for img, ax in zip(grid_images[:100], axes.flat): 
+                    ax.imshow(img)  
+                    ax.axis('off') 
+                plt.savefig(target_dir / f"{pert}_images_grid_new.png") 
 
-                
-                all_algebra_fmri = []
+
                 for i, (prompt, stim) in enumerate(list(zip(prompts, stims))):
 
-                    #plain_decoded, algebra_imgs, fmri_difference, fig = 
-                    fmri_algebra, fmri_difference = run_algebra_experiment_on_brain_space_single_pert(
+                    plain_decoded, algebra_imgs, fmri_difference, fig = run_algebra_experiment_on_brain_space_single_pert(
                         fmri_inputs=prompt,
                         kind=modality,
                         pert=pert,
                         fmri_pert= fmri_pert,
                         fmri_stim=stim,
                         thr_perc=thr,
-                        subj=subj
+                        split=split
                     )
-                    all_algebra_fmri.append(fmri_algebra.numpy())
-                all_algebra_fmri = np.concatenate(all_algebra_fmri)
-                print(all_algebra_fmri.shape)
-                np.save(subject_path(FMRI_ALGEBRA_PATH, subj) / f"fmri_brain_algebra_sub{subj:02d}_{pert}_{thr}.npy", all_algebra_fmri)
-                torch.save(fmri_difference, difference_path(subj, pert, thr) /  f"diff_{i}.pt")
 
-                
-                    # Save stuff
+                    torch.save(fmri_difference, opj(target_dir, f"diff_{i}.pt"))
+                    fig.savefig(opj(target_dir, f"algebra_{i}.png"))
+                    svg_filename = opj(target_dir, f"algebra_{i}.svg")
+                    fig.savefig(svg_filename, format='svg', dpi=300)
 
-                #     torch.save(fmri_difference, opj(target_dir, f"diff_{i}.pt"))
-                #     fig.savefig(opj(target_dir, f"algebra_{i}.png"))
-                #     svg_filename = opj(target_dir, f"algebra_{i}.svg")
-                #     fig.savefig(svg_filename, format='svg', dpi=300)
-
-                #     # Store results in the dictionary
+                    # Store results in the dictionary
                 #     outputs[f"{pert}"][i]= {
                 #         "fmri_difference": fmri_difference,
                 #         "algebra_imgs": algebra_imgs,
@@ -123,6 +119,10 @@ def brain_algebra(subj):
 # for subj in (1,3,5,6,7):
 #     brain_algebra(subj)
 
+#brain_algebra(1)
 
+#for sbatch
+subj = int(sys.argv[1])
+split = "shared_unique"
 
-#python3 revision_brain_algebra.py
+brain_algebra(subj, split)
