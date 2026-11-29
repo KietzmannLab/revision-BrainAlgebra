@@ -1,5 +1,7 @@
 /revision_sbatch_output
 
+revision_test_stuff.py
+
 __pycache__/
 
 .ruff_cache/
