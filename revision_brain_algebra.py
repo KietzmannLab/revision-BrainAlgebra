@@ -13,7 +13,7 @@ from decoding import *
 #from decoding import BrainDiffuserPretrainedDecoder
 
 
-def brain_algebra(subj, split):
+def brain_algebra(subj, split, thrs):
     device="cuda"
     processed_data_path = cfg.get_path("processed_data", split, subj)
     train_fmri = np.load(processed_data_path / f"laion_train_fmriavg_laiongeneral_sub{subj:02d}.npy")
@@ -31,7 +31,7 @@ def brain_algebra(subj, split):
     discriminator = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
     processor = AutoProcessor.from_pretrained("openai/clip-vit-base-patch32")
 
-    difference_pairs=[("man","woman"),("indoor scene","outdoor scene"),("day","night"),("summer","winter"),("sad","happy"),("cat","dog"), ("still", "moving"), ("left","right"), ("top","down"), ("crowded","empty")]
+    difference_pairs=[("man","woman"),("indoor scene","outdoor scene"),("day","night"),("summer","winter"),("sad","happy"), ("crowded","empty")]  #,("cat","dog"), ("still", "moving"), ("left","right"), ("top","down")
     modality="fmri"
     N=100
     thr_outputs=[]
@@ -46,7 +46,7 @@ def brain_algebra(subj, split):
     stims = test_imgs[indices]
 
 
-    for thr in [0, 25, 50, 75, 90, 95]:
+    for thr in thrs: #[0, 25, 50, 75, 90, 95]:
         print(f"INFO thr: {thr}") 
         out_dir = cfg.get_path("models_path", split, subj) /"encoding" / f"algebra_l2_SINGLE_thr_{thr}"
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -103,6 +103,7 @@ def brain_algebra(subj, split):
                     fig.savefig(opj(target_dir, f"algebra_{i}.png"))
                     svg_filename = opj(target_dir, f"algebra_{i}.svg")
                     fig.savefig(svg_filename, format='svg', dpi=300)
+                    plt.close(fig)
 
                     # Store results in the dictionary
                 #     outputs[f"{pert}"][i]= {
@@ -123,7 +124,12 @@ def brain_algebra(subj, split):
 #brain_algebra(1)
 
 #for sbatch
-subj = int(sys.argv[1])
+subjects = [1, 3, 5, 6, 7]
+thr_list = [0, 25, 50, 75, 90, 95]
+
+task = int(sys.argv[1])            # 0..29
+subj = subjects[task // len(thr_list)]
+thr  = thr_list[task % len(thr_list)]
 split = "shared_unique"
 
-brain_algebra(subj, split)
+brain_algebra(subj, split, thrs=[thr])

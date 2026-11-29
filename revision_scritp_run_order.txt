@@ -1,12 +1,10 @@
 firts get all files for the train_decoder
-python train_decoder.py --sub 3 \
-    --data_dir /share/klab/alkroner/brain-diffuser/data/processed_data/subj03 \
+python train_decoder.py --sub 7 \
+    --data_dir /share/klab/alkroner/brain-diffuser/data/processed_data/subj07 \
     --vae_weights /share/klab/alkroner/brain-diffuser/vdvae/model/imagenet64-iter-1600000-model-ema.th \
     --vae_hyper /home/student/j/jmihatsch/revision_diffuser/H.sav \
-    --out_dir /share/klab/labstudents/jmihatsch/shared_unique_split/models/subj03 \
+    --out_dir /share/klab/labstudents/jmihatsch/shared_unique_split/models/subj07 \
     --batch_size 1
-
--> in slurm_train_decode.sh
 
 1. revision_load_data.py
 2. revision_encode_images.py
