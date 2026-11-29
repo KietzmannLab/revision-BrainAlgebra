@@ -10,7 +10,9 @@ SPLITS = {
 
 
 FOLDERS = {
-    "processed_data":   "processed_data",}
+    "processed_data": "processed_data",
+    "embeds_path": "embeds",
+    }
 
 
 def get_path(folder, split, subject=None):

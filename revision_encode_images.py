@@ -8,11 +8,11 @@ sys.path.append("../")
 sys.path.append("../../")
 from autoencoder import *
 import tqdm
-from config import *
+import config as cfg
 
 
-def encode_images(subj):
-    train_imgs = np.load(processed_data_path(subj) / f"laion_train_stim_sub{subj:02d}.npy")
+def encode_images(subj, split):
+    train_imgs = np.load(cfg.get_path("processed_data", split, subj) / f"laion_train_stim_sub{subj:02d}.npy")
     #train_imgs = train_imgs[0:10]   #xxx
 
     device="cuda"  
@@ -34,12 +34,12 @@ def encode_images(subj):
             img_embeds.append(emb)
     
     img_embeds = torch.cat(img_embeds,0)
-    torch.save(img_embeds, EMBEDS_PATH / f"image_embeds_subject-{subj:02d}.pt")
+    torch.save(img_embeds, cfg.get_path("embeds_path", split, subj) / f"image_embeds_subject-{subj:02d}.pt")
 
-# for subj in (1,3,5,6,7):
-#     encode_images(subj)
+for subject in (1,3,5,6,7):
+    encode_images(subj=subject, split="shared_unique")
 
-encode_images(subj=1)
+encode_images(subj=1, split="shared_unique")
 
 ## Source - https://stackoverflow.com/a/76218591
 # Posted by Timbus Calin
