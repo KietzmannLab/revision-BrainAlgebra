@@ -89,6 +89,7 @@ def brain_algebra(subj, split):
                 for i, (prompt, stim) in enumerate(list(zip(prompts, stims))):
 
                     plain_decoded, algebra_imgs, fmri_difference, fig = run_algebra_experiment_on_brain_space_single_pert(
+                        brain_decoder=brain_decoder,
                         fmri_inputs=prompt,
                         kind=modality,
                         pert=pert,

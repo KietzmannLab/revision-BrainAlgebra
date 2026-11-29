@@ -25,7 +25,7 @@ def wrap_text(input_string):
 
     return result
 
-def run_algebra_experiment_on_brain_space_single_pert(fmri_inputs=None, kind="text", pert="",fmri_pert=None, fmri_stim=None,thr_perc=None,l2_norm=True, N=100, subj=1, split="shared_unique"):
+def run_algebra_experiment_on_brain_space_single_pert(brain_decoder,fmri_inputs=None, kind="text", pert="",fmri_pert=None, fmri_stim=None,thr_perc=None,l2_norm=True, N=100, subj=1, split="shared_unique"):
     device="cuda"
     ## look for concepts fMRI
     # inputs = processor(text=[positive, negative],return_tensors="pt", padding=True)
@@ -39,9 +39,9 @@ def run_algebra_experiment_on_brain_space_single_pert(fmri_inputs=None, kind="te
     #     fmri_negative=train_fmri[neg_indices][:N].mean(0)
     # fmri_positive = positive
     # fmri_negative = negative
-    sub = f"subj0{subj}"
-    subj_path=subj_path=cfg.get_path("models_path", split, subj)
-    brain_decoder=BrainDiffuserPretrainedDecoder(subj_path=subj_path,device=device)
+    # sub = f"subj0{subj}"
+    # subj_path=subj_path=cfg.get_path("models_path", split, subj)
+    # brain_decoder=BrainDiffuserPretrainedDecoder(subj_path=subj_path,device=device)
 
     fmri_encoded=torch.tensor(fmri_inputs).unsqueeze(0)
     

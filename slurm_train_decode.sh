@@ -2,9 +2,11 @@
 #SBATCH --job-name=train_decoder
 #SBATCH --output=revision_sbatch_output/decoder_%A_%a.log
 #SBATCH --error=revision_sbatch_output/decoder_%A_%a.err
-#SBATCH --time=12:00:00
+#SBATCH --partition=klab-gpu
+#SBATCH -w klab-1
+#SBATCH --time=48:00:00
 #SBATCH --mem=300G
-#SBATCH --array=1,3,5,6,7
+#SBATCH --array=3,5,6,7%1
 
 SUB=${SLURM_ARRAY_TASK_ID}
 
