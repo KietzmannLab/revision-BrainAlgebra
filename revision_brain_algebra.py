@@ -15,6 +15,7 @@ from decoding import *
 
 def brain_algebra(subj, split, thrs):
     device="cuda"
+    subj_path=cfg.get_path("models_path", split, subj)
     processed_data_path = cfg.get_path("processed_data", split, subj)
     train_fmri = np.load(processed_data_path / f"laion_train_fmriavg_laiongeneral_sub{subj:02d}.npy")
     test_fmri = np.load(processed_data_path / f"laion_test_fmriavg_laiongeneral_sub{subj:02d}.npy")
@@ -23,8 +24,8 @@ def brain_algebra(subj, split, thrs):
     test_imgs = np.load(processed_data_path /  f"laion_test_stim_sub{subj:02d}.npy")
     img_embeds = torch.load(cfg.get_path("embeds_path", split, subj) / f"image_embeds_subject-{subj:02d}.pt")  #from revision_encode_images.py
 
-    mean = train_fmri.mean(0)
-    std  = train_fmri.std(0)
+    mean=torch.load(subj_path / "train_fmri_mean.pt").numpy()
+    std=torch.load(subj_path / "train_fmri_std.pt").numpy()
     test_fmri = (test_fmri - mean) / std  
     train_fmri = (train_fmri - mean) / std
 
@@ -35,9 +36,7 @@ def brain_algebra(subj, split, thrs):
     modality="fmri"
     N=100
     thr_outputs=[]
-
     
-    subj_path=cfg.get_path("models_path", split, subj)
     brain_decoder=BrainDiffuserPretrainedDecoder(subj_path=subj_path,device=device)
 
     random.seed(42)
@@ -48,7 +47,7 @@ def brain_algebra(subj, split, thrs):
 
     for thr in thrs: #[0, 25, 50, 75, 90, 95]:
         print(f"INFO thr: {thr}") 
-        out_dir = cfg.get_path("models_path", split, subj) /"encoding" / f"algebra_l2_SINGLE_thr_{thr}"
+        out_dir = cfg.get_path("models_path", split, subj) / "encoding" / f"algebra_l2_SINGLE_thr_{thr}"
         out_dir.mkdir(parents=True, exist_ok=True)
         outputs = {} 
 
@@ -84,8 +83,9 @@ def brain_algebra(subj, split, thrs):
                     ax.imshow(img)  
                     ax.axis('off') 
                 plt.savefig(target_dir / f"{pert}_images_grid_new.png") 
+                plt.close(fig)
 
-
+                decoded_images = []
                 for i, (prompt, stim) in enumerate(list(zip(prompts, stims))):
 
                     plain_decoded, algebra_imgs, fmri_difference, fig = run_algebra_experiment_on_brain_space_single_pert(
@@ -101,22 +101,25 @@ def brain_algebra(subj, split, thrs):
 
                     torch.save(fmri_difference, opj(target_dir, f"diff_{i}.pt"))
                     fig.savefig(opj(target_dir, f"algebra_{i}.png"))
-                    svg_filename = opj(target_dir, f"algebra_{i}.svg")
-                    fig.savefig(svg_filename, format='svg', dpi=300)
+                    #svg_filename = opj(target_dir, f"algebra_{i}.svg")
+                    #fig.savefig(svg_filename, format='svg', dpi=300)
                     plt.close(fig)
 
-                    # Store results in the dictionary
-                #     outputs[f"{pert}"][i]= {
-                #         "fmri_difference": fmri_difference,
-                #         "algebra_imgs": algebra_imgs,
-                #         "plain_decoded": plain_decoded,
-                #         "figure": fig,
-                #         "pos_num": len(pos_indices),
-                #         "neg_num": len(neg_indices)
-                #     }
+                    #Store results in the dictionary
+                    # outputs[f"{pert}"][i]= {
+                    #     "fmri_difference": fmri_difference,
+                    #     "algebra_imgs": algebra_imgs,
+                    #     "plain_decoded": plain_decoded,
+                    #     "figure": fig,
+                    #     "pos_num": len(pos_indices),
+                    #     "neg_num": len(neg_indices)
+                    # }
+                    decoded_images.append(np.stack([np.asarray(im) for im in algebra_imgs]).astype(np.uint8))  # (9, H, W, 3)
+                
+                np.save(target_dir / "decoded_images", np.stack(decoded_images))
 
 
-                # thr_outputs.append(outputs)
+                #thr_outputs.append(outputs)
 
 # for subj in (1,3,5,6,7):
 #     brain_algebra(subj)
