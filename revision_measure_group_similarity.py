@@ -22,14 +22,14 @@ def measure_similarity(subj, split):
     discriminator = CLIPModel.from_pretrained("openai/clip-vit-base-patch32").to(device)
     processor = AutoProcessor.from_pretrained("openai/clip-vit-base-patch32")
     
-    difference_pairs=[("man","woman"),("indoor scene","outdoor scene"),("day","night"),("summer","winter"),("sad","happy"),("cat","dog"), ("still", "moving"), ("left","right"), ("top","down"), ("crowded","empty")]
+    difference_pairs=[("man","woman"),("indoor scene","outdoor scene"),("day","night"),("summer","winter"),("sad","happy"), ("crowded","empty")]  #("cat","dog"), ("still", "moving"), ("left","right"), ("top","down")
     unrolled_concepts=  [item for pair in difference_pairs for item in pair]
     all_results_sub = {}
-    results_dir = cfg.get_path("models_path", split, subj)
+    
 
-
-    for sub in [subj]:
+    for sub in subj:
         # Thresholds and coordinate values
+        results_dir = cfg.get_path("models_path", split, sub)   #moved here, original code outside loop, probs notebook behaviour
         thrs = [0, 25, 50, 75, 90, 95]
         original_coords = (1550, 150, 1760, 410)
         stim_coords = (370, 150, 370+210, 410)
@@ -191,5 +191,6 @@ def compute_baseline(subj, split):
         pickle.dump({k: v.numpy() for k, v in baselines_aggregated.items()},f)
 
 
-measure_similarity([1,3,5,6,7], "shared_unique")
+#measure_similarity(subj=[1], split="shared_unique")
+measure_similarity(subj=[1,2,3,4,5], split="shared_unique")
 compute_baseline(subj=1, split="shared_unique")
