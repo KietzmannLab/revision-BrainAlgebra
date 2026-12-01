@@ -13,7 +13,8 @@ FOLDERS = {
     "processed_data": "processed_data",
     "embeds_path": "embeds",
     "models_path" : "models",
-    "figures_path" : "figures"
+    "figures_path" : "figures",
+    "roi_mask_path" : "roi_mask"
     }
 
 
