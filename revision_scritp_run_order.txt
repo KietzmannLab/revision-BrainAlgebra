@@ -8,27 +8,13 @@ python train_decoder.py --sub 7 \
 
 1. revision_load_data.py
 2. revision_encode_images.py
-3. revision_brain_algebra.py
+3. revision_brain_algebra.py    
+   -> slurm_brain_algebra.sh
 
-___
-4. cliptext.py  
-5. clipvision.py
-6. vdvae.py
-7. vdvae_reconstruct_images.py
-8. diffuser_reconstruct_images.py
+4. revision_figures_for_visualisations.py
+5. revision_measure_group_similarity.py
 
 
-9. revision_similarity.py
-10. revision_compute_baseline.py
-11. revision_plot_similarity.py
-
-or 
-4. slurm_regression.sh
-5. slurm_reconstruct.sh
-
-if all concepts
-9/6. revision_plot.py
-10/7. revision_plot_brain.py
 -------------------------------
 
 

@@ -14,7 +14,8 @@ FOLDERS = {
     "embeds_path": "embeds",
     "models_path" : "models",
     "figures_path" : "figures",
-    "roi_mask_path" : "roi_mask"
+    "roi_mask_path" : "roi_mask",
+    "similarity_data_path" : "similarity_data"
     }
 
 
