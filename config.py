@@ -19,6 +19,13 @@ FOLDERS = {
     }
 
 
+def get_group_path(folder, split):
+    if split not in SPLITS:
+        raise ValueError(f"Unknown split '{split}', choose from {list(SPLITS)}")
+    path = SHARE_PATH / SPLITS[split] / FOLDERS[folder]
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
 def get_path(folder, split, subject=None):
     if split not in SPLITS:
         raise ValueError(f"Unknown split '{split}', choose from {list(SPLITS)}")

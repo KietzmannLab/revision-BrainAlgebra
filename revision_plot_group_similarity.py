@@ -4,25 +4,21 @@ import os
 from os.path import join as opj
 import pickle
 from pathlib import Path
-from config import *
+import config as cfg
 
 #def plot_similarity_original_image()
-SIMILARITY_ANALYSIS_PLOTS.mkdir(parents=True, exist_ok=True)
 
-def plot_similarity_concept(subjs, thrs, version):
+def plot_similarity_concept(subjs, thrs, split):
     scaling_values = [0,1,2,3,4]
     difference_pairs=[("man","woman"),("indoor scene","outdoor scene"),("day","night"),("summer","winter"),("sad","happy"), ("crowded","empty")]
     # all_keys = ["minus_seven", "minus_five", "minus_three", "minus_one", "original","plus_one", "plus_three", "plus_five", "plus_seven"]
     all_keys =  ["original","plus_one", "plus_three", "plus_five", "plus_seven"]
     unrolled_concepts = [item for pair in difference_pairs for item in pair]
 
-    v = f"v{version}"
-
-    with open(SIMILARITY_DATA_PATH / f"similarity_{v}.pkl", "rb") as f:
+    with open(cfg.get_group_path("similarity_data_path", split) / f"similarity_data.pkl", "rb") as f:
         all_results_sub = pickle.load(f)
-
-
-    with open(SIMILARITY_DATA_PATH / "baselines.pkl", "rb") as f:
+    sub = subjs[0]
+    with open(cfg.get_path("similarity_data_path", split, sub) / "baselines.pkl", "rb") as f:
         baselines_aggregated = pickle.load(f)
 
     # Define the number of columns and rows for subplots
@@ -89,26 +85,24 @@ def plot_similarity_concept(subjs, thrs, version):
     axs[-1, 1].set_xlabel("Scaling Value")
     axs[-1, 2].set_xlabel("Scaling Value")
 
+
     plt.tight_layout(rect=[0, 0, 1, 0.97])  # Adjust layout to make room for the main title
-    plt.savefig(SIMILARITY_ANALYSIS_PLOTS / f"group_decoded_perturbed_and_concepts_{v}.png")
+    plt.savefig(cfg.get_group_path("figures_path", split) / f"group_decoded_perturbed_and_concepts.png")
 
 
 
 
-def plot_similarity_original_image(subjs, thrs, version):
+def plot_similarity_original_image(subjs, thrs, split):
     scaling_values = [0,1,2,3,4]
     difference_pairs=[("man","woman"),("indoor scene","outdoor scene"),("day","night"),("summer","winter"),("sad","happy"), ("crowded","empty")]
     #all_keys = ["minus_seven", "minus_five", "minus_three", "minus_one", "original","plus_one", "plus_three", "plus_five", "plus_seven"]
     all_keys =  ["original","plus_one", "plus_three", "plus_five", "plus_seven"]
     unrolled_concepts = [item for pair in difference_pairs for item in pair]
 
-    v = f"v{version}"
-
-    with open(SIMILARITY_DATA_PATH / f"similarity_{v}.pkl", "rb") as f:
+    with open(cfg.get_group_path("similarity_data_path", split) / f"similarity_data.pkl", "rb") as f:
         all_results_sub = pickle.load(f)
-
-
-    with open(SIMILARITY_DATA_PATH / "baselines.pkl", "rb") as f:
+    sub = subjs[0]
+    with open(cfg.get_path("similarity_data_path", split, sub) / "baselines.pkl", "rb") as f:
         baselines_aggregated = pickle.load(f)
      # Define the number of columns and rows for subplots
     n_cols = 3
@@ -141,7 +135,7 @@ def plot_similarity_original_image(subjs, thrs, version):
     
     fig, axs = plt.subplots(n_rows, n_cols, figsize=(15, 10), sharex=True)
     
-    fig.suptitle(f"Average Similarity between decoded perturbed image and ORIGINAL IMAGE")
+    fig.suptitle(f"Average Similarity between decoded perturbed image and original image")
     
     for idx, thr in enumerate(thrs):
         row = idx // n_cols
@@ -174,19 +168,18 @@ def plot_similarity_original_image(subjs, thrs, version):
     axs[-1, 1].set_xlabel("Scaling Value")
     axs[-1, 2].set_xlabel("Scaling Value")
     
-
     plt.tight_layout(rect=[0, 0, 1, 0.97])  # Adjust layout to make room for the main title
-    plt.savefig(SIMILARITY_ANALYSIS_PLOTS / f"group_decoded_perturbed_and_original_image_{v}.png")
+    plt.savefig( cfg.get_group_path("figures_path", split) / f"group_decoded_perturbed_and_original_image.png")
 
 
 plot_similarity_concept(
-    subjs = [1],
+    subjs = [1,3,5,6,7],
     thrs = [0, 25, 50, 75, 90, 95],
-    version=2
+    split="shared_unique"
 )
 
 plot_similarity_original_image(
-    subjs = [1],
+    subjs = [1,3,5,6,7],
     thrs = [0, 25, 50, 75, 90, 95],
-    version=2
+    split="shared_unique"
 )

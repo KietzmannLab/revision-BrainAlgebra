@@ -114,7 +114,7 @@ def measure_similarity(subj, split):
         all_results_sub[sub] = all_results
 
     
-    with open(cfg.get_path("similarity_data_path", split, subj) / f"similarity_data_subj{subj:02d}.pkl", "wb") as f:
+    with open(cfg.get_group_path("similarity_data_path", split) / f"similarity_data.pkl", "wb") as f:
         pickle.dump(all_results_sub, f)
 
 
@@ -166,22 +166,30 @@ def compute_baseline(subj, split):
             baselines[pair]["baseline_concept_similarities_mean"] = concept_sim.mean(1)
             baselines[pair]["baseline_concept_similarities_std"] = concept_sim.std(1)
 
-
-    keys = ["baseline_img_similarities_mean", "baseline_img_similarities_std",
-            "baseline_concept_similarities_mean", "baseline_concept_similarities_std"]
-
     baselines_aggregated = {}
-    for key in keys:
-        values = []
-        for pair in baselines:
-            values.append(baselines[pair][key].numpy())   # one array per concept
-        baselines_aggregated[key] = np.concatenate(values)   # all concepts in one array
+
+    img_sim_mean=[]
+    img_sim_std=[]
+    concept_sim_mean=[]
+    concept_sim_std=[]
+
+    for pair in unrolled_concepts:
+        img_sim_mean.append(baselines[pair]["baseline_img_similarities_mean"])
+        img_sim_std.append(baselines[pair]["baseline_img_similarities_std"])
+        concept_sim_mean.append(baselines[pair]["baseline_concept_similarities_mean"])
+        concept_sim_std.append(baselines[pair]["baseline_concept_similarities_std"])
+        
+    baselines_aggregated = {"baseline_img_similarities_mean": torch.stack(img_sim_mean).mean(0),
+                            "baseline_img_similarities_std": torch.stack(img_sim_std).mean(0),
+                            "baseline_concept_similarities_mean": torch.stack(concept_sim_mean).mean(0),
+                            "baseline_concept_similarities_std": torch.stack(concept_sim_std).mean(0),
+                        }
+
+
 
     with open(cfg.get_path("similarity_data_path", split, subj) / "baselines.pkl", "wb") as f:
-        pickle.dump(baselines_aggregated, f)
+        pickle.dump({k: v.numpy() for k, v in baselines_aggregated.items()},f)
 
 
-
-
-measure_similarity(1, "shared_unique")
+measure_similarity([1,3,5,6,7], "shared_unique")
 compute_baseline(subj=1, split="shared_unique")
