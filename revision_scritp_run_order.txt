@@ -1,4 +1,6 @@
+-------------------------------
 firts get all files for the train_decoder
+for shared_unique
 python train_decoder.py --sub 7 \
     --data_dir /share/klab/alkroner/brain-diffuser/data/processed_data/subj07 \
     --vae_weights /share/klab/alkroner/brain-diffuser/vdvae/model/imagenet64-iter-1600000-model-ema.th \
@@ -6,6 +8,15 @@ python train_decoder.py --sub 7 \
     --out_dir /share/klab/labstudents/jmihatsch/shared_unique_split/models/subj07 \
     --batch_size 1
 
+for tau
+python train_decoder.py --sub 7 \
+    --data_dir /share/klab/labstudents/jmihatsch/brain-diffuser/processed_data/subj07 \
+    --vae_weights /share/klab/alkroner/brain-diffuser/vdvae/model/imagenet64-iter-1600000-model-ema.th \
+    --vae_hyper /home/student/j/jmihatsch/revision_diffuser/H.sav \
+    --out_dir /share/klab/labstudents/jmihatsch/tau_split/models/subj07 \
+    --batch_size 1
+    
+-------------------------------
 1. revision_load_data.py
 2. revision_encode_images.py
 3. revision_brain_algebra.py    
@@ -13,13 +24,6 @@ python train_decoder.py --sub 7 \
 
 4. revision_figures_for_visualisations.py
 5. revision_measure_group_similarity.py
-
+6. revision_plot_group_similarity.py
 
 -------------------------------
-
-
-
-
-
-#salloc -p klab-gpu -x klab-8 -n 1 -c 1 --mem 300G --gres=gpu:1 -t 04:00:00 srun --pty bash
-#salloc -p klab-gpu -x klab-7,klab-8 -n 1 -c 4 --mem 300G --gres=gpu:1 -t 04:00:00 srun --pty bash

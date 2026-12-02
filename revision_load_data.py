@@ -124,7 +124,7 @@ def save_avg_fmri_data(subj=1, split="shared_unique"):
     print("[INFO] Total Time elapsed:", total_time)
 
 
-save_avg_fmri_data(subj=1, split="tau")
+#save_avg_fmri_data(subj=1, split="tau")
 
 
 

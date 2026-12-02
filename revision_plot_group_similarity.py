@@ -7,6 +7,7 @@ from pathlib import Path
 import config as cfg
 
 #def plot_similarity_original_image()
+#note: using baseline for subject one since original notebook doesnt seem to average over subjects
 
 def plot_similarity_concept(subjs, thrs, split):
     scaling_values = [0,1,2,3,4]
@@ -172,14 +173,8 @@ def plot_similarity_original_image(subjs, thrs, split):
     plt.savefig( cfg.get_group_path("figures_path", split) / f"group_decoded_perturbed_and_original_image.png")
 
 
-plot_similarity_concept(
-    subjs = [1,3,5,6,7],
-    thrs = [0, 25, 50, 75, 90, 95],
-    split="shared_unique"
-)
+# plot_similarity_concept(subjs = [1,3,5,6,7], thrs = [0, 25, 50, 75, 90, 95], split="shared_unique")
+# plot_similarity_original_image(subjs = [1,3,5,6,7], thrs = [0, 25, 50, 75, 90, 95], split="shared_unique")
 
-plot_similarity_original_image(
-    subjs = [1,3,5,6,7],
-    thrs = [0, 25, 50, 75, 90, 95],
-    split="shared_unique"
-)
+plot_similarity_concept(subjs = [1], thrs = [0, 25, 50, 75, 90, 95], split="shared_unique")
+plot_similarity_original_image(subjs = [1], thrs = [0, 25, 50, 75, 90, 95], split="shared_unique" )

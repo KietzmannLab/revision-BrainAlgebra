@@ -144,52 +144,37 @@ def arrange_brain_figures(subj, split, target_thr):
     plt.close(fig)
 
 
-
 def plot_brain_figures(subj, concepts, target_thr=90, split="shared_unique", arrange_figures=False):
-    random.seed(42)
-    print(f"[INFO] Loading data to plot brain figures for subject {subj}, threshold {target_thr}")
+
     processed_data_path = cfg.get_path("processed_data", split, subj)
-    test_fmri = np.load(processed_data_path / f"laion_test_fmriavg_laiongeneral_sub{subj:02d}.npy")
-    test_imgs = np.load(processed_data_path / f"laion_test_stim_sub{subj:02d}.npy")
-
-    indices = sorted(random.sample(range(len(test_fmri)), 100))
-    stims = test_imgs[indices]
-
-    fmri_test_data = test_fmri[indices]
-
-    print(test_fmri.mean(0)[:5], test_fmri.std(0)[:5])
+    fmri_test_data = np.load(processed_data_path / f"laion_test_fmriavg_laiongeneral_sub{subj:02d}.npy")
 
     DATA_DIR = "/share/klab/datasets/optimized_datasets/laion_fmri_data"
     dataset_initialize(DATA_DIR)
+    sub = load_subject(f"sub-{subj:02d}")
 
     tgt_dir = cfg.get_path("roi_mask_path", split, subj) #subject_path(ROI_PATH, subj)
     plot_dir = cfg.get_path("figures_path", split, subj) / "brain_figures" / f"thr{target_thr}"  #subject_path(ROI_PLOTS, subj)
     plot_dir.mkdir(parents=True, exist_ok=True)
-    sub = load_subject(f"sub-{subj:02d}")
+
     roi_mask = sub.get_roi_mask("laiongeneral")
     roi_file = tgt_dir / "laiongeneral_roi.nii.gz"
     sub.to_nifti(roi_mask.astype(np.float32), roi_file)
     print(f"[INFO] Saved roi file for subject {subj}")
 
-    roi_img = nib.load(roi_file)
-    roi = roi_img.get_fdata()
+    roi = nib.load(roi_file).get_fdata()
     print(roi.shape, np.unique(roi), int(roi.sum()), int(roi_mask.sum()))
     coordinates=np.array(np.where(roi==1)).T
 
-    nsdroi = nilearn.image.math_img("img > 0", img=roi_img)
-    img_mean = roi_img
+    img_mean = nib.load(roi_file)
+    nsdroi = nilearn.image.math_img("img > 0", img=img_mean)
     data = roi
-    vox_mm = sub.get_voxel_coordinates()
-    vox = np.round(nib.affines.apply_affine(np.linalg.inv(roi_img.affine), vox_mm)).astype(int)
 
-    # train_fmri = np.load(processed_data_path / f"laion_train_fmriavg_laiongeneral_sub{subj:02d}.npy")
-    # mu = train_fmri.mean(0)
-    # sd = train_fmri.std(0)  + 1e-8 
-    # del train_fmri
     subj_path=cfg.get_path("models_path", split, subj)
     mean=torch.load(subj_path / "train_fmri_mean.pt").numpy()
     std=torch.load(subj_path / "train_fmri_std.pt").numpy()
 
+    #plot for base
     base_pattern = (fmri_test_data[0] - mean) / std
     base_map=np.zeros(data.shape)
 
@@ -198,10 +183,10 @@ def plot_brain_figures(subj, concepts, target_thr=90, split="shared_unique", arr
 
     base_map=nib.Nifti1Image(base_map,affine=img_mean.affine)
     base_map=nilearn.image.threshold_img(base_map,threshold=0,cluster_threshold=0,mask_img=nsdroi)
-
-    vals = base_map.get_fdata()[vox[:,0], vox[:,1], vox[:,2]].astype(np.float32)
-    nib.save(sub.to_template(vals, "MNI305"), opj(tgt_dir, "base_concept.nii.gz"))
-
+    
+    nib.save(base_map, opj(tgt_dir, "base_map_T1w.nii.gz"))
+    pos_mni = sub.volume_to_template(opj(tgt_dir, "base_map_T1w.nii.gz"), "MNI305")
+    nib.save(pos_mni, opj(tgt_dir, "base_concept.nii.gz"))
 
     display = nilearn.plotting.plot_glass_brain(opj(tgt_dir, "base_concept.nii.gz"))
     display.savefig(opj(plot_dir, f"base_pattern.png"))
@@ -223,8 +208,8 @@ def plot_brain_figures(subj, concepts, target_thr=90, split="shared_unique", arr
         thresholded_map=nib.Nifti1Image(thresholded_map,affine=img_mean.affine)
         thresholded_map=nilearn.image.threshold_img(thresholded_map,threshold=0,cluster_threshold=20,mask_img=nsdroi)
 
-        vals = thresholded_map.get_fdata()[vox[:,0], vox[:,1], vox[:,2]].astype(np.float32)
-        nib.save(sub.to_template(vals, "MNI305"), opj(tgt_dir, f"{concept}_thr_{target_thr}.nii.gz"))
+        pos_mni = sub.volume_to_template(thresholded_map, "MNI305")
+        nib.save(pos_mni, opj(tgt_dir, f"{concept}_thr_{target_thr}.nii.gz"))
 
         added = nib.load(opj(tgt_dir,f"{concept}_thr_{target_thr}.nii.gz")) 
 
@@ -256,4 +241,4 @@ def plot_brain_figures(subj, concepts, target_thr=90, split="shared_unique", arr
 concepts = ["man","woman","indoor scene", "outdoor scene","day", "night","summer","winter","sad","happy","crowded","empty"]
 
 #plot_star(subj=1, concepts=concepts)
-plot_brain_figures(subj=1, concepts=concepts, arrange_figures=True)
+plot_brain_figures(subj=1, concepts=concepts, target_thr=25, arrange_figures=True)
